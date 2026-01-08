@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .query-section {
+            padding: 30px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        #queryInput {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            transition: border-color 0.3s;
+        }
+
+        #queryInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .options {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .response-section {
+            padding: 30px;
+            min-height: 300px;
+        }
+
+        .response-header {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        #responseOutput {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 200px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .loading {
+            display: inline-block;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .sources-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .sources-section.visible {
+            display: block;
+        }
+
+        .sources-header {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .source-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .source-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .source-snippet {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .source-score {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .tools-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fff3cd;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .tools-section.visible {
+            display: block;
+        }
+
+        .tool-call {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI Agent Demo</h1>
+            <p class="subtitle">RAG-powered AI Assistant with Tool Calling</p>
+        </header>
+
+        <div class="main-content">
+            <div class="query-section">
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="queryInput" 
+                        placeholder="Ask me anything..."
+                        autocomplete="off"
+                    />
+                    <button id="submitBtn" onclick="submitQuery()">Ask</button>
+                </div>
+                <div class="options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="streamCheckbox" checked />
+                        <span>Stream response</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="response-section">
+                <div class="response-header">Response</div>
+                <div id="responseOutput">
+                    Enter a query above to get started...
+                </div>
+
+                <div id="toolsSection" class="tools-section">
+                    <div class="sources-header">🔧 Tool Calls</div>
+                    <div id="toolsList"></div>
+                </div>
+
+                <div id="sourcesSection" class="sources-section">
+                    <div class="sources-header">📚 Sources</div>
+                    <div id="sourcesList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FASTAPI_URL = "{{ fastapi_url }}";
+        let currentEventSource = null;
+
+        // Handle Enter key in input
+        document.getElementById('queryInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                submitQuery();
+            }
+        });
+
+        async function submitQuery() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) return;
+
+            const stream = document.getElementById('streamCheckbox').checked;
+            const submitBtn = document.getElementById('submitBtn');
+            const responseOutput = document.getElementById('responseOutput');
+            const sourcesSection = document.getElementById('sourcesSection');
+            const toolsSection = document.getElementById('toolsSection');
+
+            // Reset UI
+            responseOutput.textContent = '';
+            sourcesSection.classList.remove('visible');
+            toolsSection.classList.remove('visible');
+            submitBtn.disabled = true;
+
+            // Close existing EventSource if any
+            if (currentEventSource) {
+                currentEventSource.close();
+                currentEventSource = null;
+            }
+
+            if (stream) {
+                // Streaming mode using Server-Sent Events
+                responseOutput.innerHTML = '<span class="loading">Thinking...</span>';
+                
+                const url = `${FASTAPI_URL}/api/query`;
+                const payload = {
+                    query: query,
+                    stream: true
+                };
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = '';
+                    let responseText = '';
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) break;
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split('\n\n');
+                        buffer = lines.pop();
+
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                const data = JSON.parse(line.slice(6));
+                                handleStreamEvent(data, responseOutput);
+                                
+                                if (data.type === 'token_chunk') {
+                                    responseText += data.text || '';
+                                    responseOutput.textContent = responseText;
+                                }
+                            }
+                        }
+                    }
+                } catch (error) {
+                    responseOutput.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            } else {
+                // Non-streaming mode
+                typingIndicator.classList.remove('active');
+                const assistantMsg = addMessage('assistant', '...');
+
+                try {
+                    const response = await fetch(`${FASTAPI_URL}/api/query`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            query: contextQuery,
+                            stream: false,
+                            session_id: sessionId
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const data = await response.json();
+                    assistantMsg.querySelector('.message-content').textContent = data.text;
+                    conversationHistory.push({role: 'assistant', content: data.text});
+
+                    // Display sources
+                    if (data.sources && data.sources.length > 0) {
+                        displaySources(data.sources);
+                    }
+                } catch (error) {
+                    assistantMsg.querySelector('.message-content').innerHTML = `<div class="error">Error: ${error.message}</div>`;
+                } finally {
+                    submitBtn.disabled = false;
+                    queryInput.disabled = false;
+                    queryInput.focus();
+                }
+            }
+        }
+
+        function handleStreamEvent(event) {
+            if (event.type === 'rag_sources') {
+                displaySources(event.sources);
+            } else if (event.type === 'tool_call') {
+                displayToolCall(event);
+            } else if (event.type === 'final') {
+                if (event.sources && event.sources.length > 0) {
+                    displaySources(event.sources);
+                }
+            } else if (event.type === 'error') {
+                const messages = document.querySelectorAll('.message.assistant');
+                const lastMsg = messages[messages.length - 1];
+                if (lastMsg) {
+                    lastMsg.querySelector('.message-content').innerHTML = `<div class="error">Error: ${event.error}</div>`;
+                }
+            }
+        }
+        
+        // Focus input on load
+        window.addEventListener('load', () => {
+            document.getElementById('queryInput').focus();
+        });
+
+        function displaySources(sources) {
+            const sourcesSection = document.getElementById('sourcesSection');
+            const sourcesList = document.getElementById('sourcesList');
+            
+            sourcesList.innerHTML = '';
+            
+            sources.forEach((source, index) => {
+                const sourceItem = document.createElement('div');
+                sourceItem.className = 'source-item';
+                sourceItem.innerHTML = `
+                    <div class="source-name">[${index + 1}] ${source.source}</div>
+                    <div class="source-snippet">${source.snippet}</div>
+                    <div class="source-score">Relevance: ${(source.score * 100).toFixed(1)}%</div>
+                `;
+                sourcesList.appendChild(sourceItem);
+            });
+            
+            sourcesSection.classList.add('visible');
+        }
+
+        function displayToolCall(toolEvent) {
+            const toolsSection = document.getElementById('toolsSection');
+            const toolsList = document.getElementById('toolsList');
+            
+            const toolCall = document.createElement('div');
+            toolCall.className = 'tool-call';
+            toolCall.textContent = `🔧 ${toolEvent.tool}(${JSON.stringify(toolEvent.args)})`;
+            
+            toolsList.appendChild(toolCall);
+            toolsSection.classList.add('visible');
+        }
+    </script>
+</body>
+</html>
